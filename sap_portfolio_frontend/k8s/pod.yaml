@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sap-portfolio-frontend
+  namespace: default
+  labels:
+    app: sap-portfolio-frontend
+    tier: frontend
+    version: "1.0.0"
+  annotations:
+    description: "SAP Portfolio React frontend served via nginx"
+spec:
+  # ── Restart policy ────────────────────────────────────────────────────────
+  restartPolicy: Always
+
+  containers:
+    - name: sap-portfolio-frontend
+      # Replace with your actual image registry path before applying
+      # e.g.  docker build -t your-registry/sap-portfolio-frontend:latest .
+      #        docker push  your-registry/sap-portfolio-frontend:latest
+      image: sap-portfolio-frontend:latest
+      imagePullPolicy: IfNotPresent   # use Always when pulling from a registry
+
+      ports:
+        - name: http
+          containerPort: 3000
+          protocol: TCP
+
+      # ── Environment variables ──────────────────────────────────────────────
+      env:
+        - name: NODE_ENV
+          value: "production"
+        # If your backend URL needs to be configurable at runtime,
+        # override the nginx proxy target via an env var or ConfigMap.
+
+      # ── Resource requests & limits ────────────────────────────────────────
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "128Mi"
+        limits:
+          cpu: "500m"
+          memory: "256Mi"
+
+      # ── Liveness probe (restart container if nginx is unresponsive) ────────
+      livenessProbe:
+        httpGet:
+          path: /
+          port: 3000
+        initialDelaySeconds: 10
+        periodSeconds: 15
+        timeoutSeconds: 5
+        failureThreshold: 3
+
+      # ── Readiness probe (send traffic only when app is ready) ─────────────
+      readinessProbe:
+        httpGet:
+          path: /
+          port: 3000
+        initialDelaySeconds: 5
+        periodSeconds: 10
+        timeoutSeconds: 3
+        failureThreshold: 3
